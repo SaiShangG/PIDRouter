@@ -1,16 +1,20 @@
 import { FileSpreadsheet, FileUp, X } from 'lucide'
 
+import type { SkillOption } from '../api/processAssistantGeneralApi'
 import { createModalFocusController } from '../ui/modalFocus'
 import { createPhaseIcon } from './phaseIcons'
 
 export interface PhaseConfigImportLabels {
   title: string
   close: string
+  skillPrompt: string
+  skillLoading: string
+  skillEmpty: string
+  skillFailed: string
   dropTitle: string
   dropHint: string
   browse: string
   fileCount: string
-  excelOnly: string
   cancel: string
   confirm: string
   uploading: string
@@ -24,10 +28,10 @@ export class PhaseConfigImportModal {
   private files: File[] = []
   private labels?: PhaseConfigImportLabels
   private resolve?: (files?: File[]) => void
-  private submit?: (files: File[]) => Promise<void>
+  private submit?: (files: File[], skillName: string) => Promise<void>
   private uploading = false
 
-  constructor() {
+  constructor(private readonly loadSkills: () => Promise<SkillOption[]>) {
     this.element.className = 'phase-config-import-modal'
     this.element.hidden = true
     this.element.setAttribute('role', 'dialog')
@@ -47,7 +51,7 @@ export class PhaseConfigImportModal {
 
   open(
     labels: PhaseConfigImportLabels,
-    submit: (files: File[]) => Promise<void>
+    submit: (files: File[], skillName: string) => Promise<void>
   ): Promise<File[] | undefined> {
     if (this.uploading) throw new Error('A configuration import is already in progress')
     this.close()
@@ -64,6 +68,18 @@ export class PhaseConfigImportModal {
     return new Promise(resolve => {
       this.resolve = resolve
     })
+  }
+
+  private async populateSkills(select: HTMLSelectElement, labels: PhaseConfigImportLabels) {
+    try {
+      const skills = await this.loadSkills()
+      select.replaceChildren(new Option(skills.length ? labels.skillPrompt : labels.skillEmpty, ''))
+      for (const skill of skills) select.add(new Option(skill.displayName, skill.skillName))
+      select.disabled = !skills.length
+    } catch (error) {
+      select.replaceChildren(new Option(labels.skillFailed, ''))
+      select.title = error instanceof Error ? error.message : String(error)
+    }
   }
 
   private render() {
@@ -93,9 +109,13 @@ export class PhaseConfigImportModal {
 
     const body = document.createElement('div')
     body.className = 'phase-config-import-body'
+    const skill = document.createElement('select')
+    skill.className = 'phase-config-import-skill'
+    skill.setAttribute('aria-label', labels.skillPrompt)
+    skill.disabled = true
+    skill.add(new Option(labels.skillLoading, ''))
     const fileInput = document.createElement('input')
     fileInput.type = 'file'
-    fileInput.accept = '.xlsx,.xls'
     fileInput.multiple = true
     fileInput.hidden = true
     const dropZone = document.createElement('button')
@@ -169,7 +189,7 @@ export class PhaseConfigImportModal {
     const progressBar = document.createElement('i')
     progressTrack.append(progressBar)
     progress.append(progressHeader, progressTrack)
-    body.append(fileInput, dropZone, validation, selection, progress)
+    body.append(skill, fileInput, dropZone, validation, selection, progress)
 
     const footer = document.createElement('footer')
     const cancel = document.createElement('button')
@@ -182,6 +202,14 @@ export class PhaseConfigImportModal {
     confirm.className = 'phase-config-import-confirm'
     confirm.textContent = labels.confirm
     confirm.disabled = true
+    const updateSkillState = () => {
+      confirm.disabled = !skill.value || !this.files.length || this.uploading
+      skill.setAttribute('aria-invalid', String(!skill.disabled && !skill.value && this.files.length > 0))
+    }
+    skill.addEventListener('change', updateSkillState)
+    fileInput.addEventListener('change', updateSkillState)
+    dropZone.addEventListener('drop', updateSkillState)
+    void this.populateSkills(skill, labels).then(updateSkillState)
     confirm.addEventListener('click', () => void this.startUpload())
     footer.append(cancel, confirm)
     shell.append(header, body, footer)
@@ -189,17 +217,12 @@ export class PhaseConfigImportModal {
   }
 
   private selectFiles(files?: FileList | null) {
-    if (!files?.length || !this.labels) return
-    const excelFiles = Array.from(files).filter(file => /\.xlsx?$/i.test(file.name))
+    if (this.uploading || !files?.length || !this.labels) return
     const validation = this.element.querySelector<HTMLParagraphElement>(
       '.phase-config-import-validation'
     )
-    if (validation) {
-      validation.textContent = this.labels.excelOnly
-      validation.hidden = excelFiles.length === files.length
-    }
-    if (excelFiles.length === 0) return
-    this.files = excelFiles
+    if (validation) validation.hidden = true
+    this.files = Array.from(files)
     this.renderSelection()
   }
 
@@ -210,10 +233,7 @@ export class PhaseConfigImportModal {
     )
     const title = selection?.querySelector('strong')
     const list = selection?.querySelector('ul')
-    const confirm = this.element.querySelector<HTMLButtonElement>(
-      '.phase-config-import-confirm'
-    )
-    if (!selection || !title || !list || !confirm) return
+    if (!selection || !title || !list) return
     selection.hidden = false
     title.textContent = this.labels.fileCount.replace(
       '{count}',
@@ -230,11 +250,11 @@ export class PhaseConfigImportModal {
         return item
       })
     )
-    confirm.disabled = false
   }
 
   private async startUpload() {
-    if (this.uploading || this.files.length === 0 || !this.labels || !this.submit) return
+    const skill = this.element.querySelector('select')
+    if (this.uploading || !skill?.value || this.files.length === 0 || !this.labels || !this.submit) return
     const dropZone = this.element.querySelector<HTMLButtonElement>(
       '.phase-config-import-dropzone'
     )
@@ -259,11 +279,12 @@ export class PhaseConfigImportModal {
     )
     if (validation) validation.hidden = true
     dropZone.disabled = true
+    skill.disabled = true
     confirm.disabled = true
     progress.hidden = false
     progressStatus.textContent = this.labels.uploading
     try {
-      await this.submit(this.files)
+      await this.submit(this.files, skill.value)
       progressValue.textContent = '100%'
       progressTrack.setAttribute('aria-valuenow', '100')
       progressBar.style.width = '100%'
@@ -276,6 +297,7 @@ export class PhaseConfigImportModal {
         validation.hidden = false
       }
       dropZone.disabled = false
+      skill.disabled = false
       confirm.disabled = false
       progress.hidden = true
     } finally {

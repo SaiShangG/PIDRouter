@@ -17,6 +17,7 @@ export function injectPhaseConfigImportModalStyles() {
     .phase-config-import-close { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; padding: 0; border: 1px solid var(--app-border-strong, #b9c7ca); border-radius: 4px; color: #53676d; background: #fff; cursor: pointer; }
     .phase-config-import-close:hover { border-color: #188461; color: #075d43; background: #edf8f4; }
     .phase-config-import-body { display: grid; gap: 12px; min-height: 0; padding: 18px 16px; overflow-y: auto; }
+    .phase-config-import-skill { width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--app-border-strong, #b9c7ca); border-radius: 4px; color: inherit; background: #fff; font: inherit; }
     .phase-config-import-dropzone { display: grid; justify-items: center; gap: 7px; width: 100%; min-height: 156px; padding: 22px; border: 1px dashed #8ab8aa; border-radius: 4px; color: #3f555b; background: #f4faf8; font: inherit; cursor: pointer; }
     .phase-config-import-dropzone > span:first-child { display: grid; place-items: center; width: 38px; height: 38px; color: #087b58; background: #dff3eb; }
     .phase-config-import-dropzone > span:first-child svg { width: 20px; height: 20px; }
@@ -25,6 +26,7 @@ export function injectPhaseConfigImportModalStyles() {
     .phase-config-import-dropzone:hover:not(:disabled), .phase-config-import-dropzone.is-dragging { border-color: #087b58; border-style: solid; background: #e9f7f2; outline: 2px solid rgba(8, 123, 88, .16); outline-offset: 1px; }
     .phase-config-import-dropzone:disabled { cursor: default; opacity: .58; }
     .phase-config-import-browse { padding: 5px 10px; border: 1px solid #9ec4b8; border-radius: 3px; color: #075d43; background: #fff; font-weight: 700; }
+    .phase-config-import-modal .phase-config-import-skill[aria-invalid="true"] { border-color: #c62828; box-shadow: 0 0 0 1px #c62828; }
     .phase-config-import-validation { margin: 0; color: #a43d34; font-size: 12px; }
     .phase-config-import-selection { border-top: 1px solid var(--app-border, #d2dcde); padding-top: 11px; }
     .phase-config-import-selection > strong { display: block; margin-bottom: 6px; font-size: 12px; }

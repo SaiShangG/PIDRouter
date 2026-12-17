@@ -528,7 +528,9 @@ class CadViewerApp {
   )
   private readonly drawingLibraryRepository =
     new ProcessAssistantDrawingRepository(this.processAssistantFileApi)
-  private readonly phaseConfigImportModal = new PhaseConfigImportModal()
+  private readonly phaseConfigImportModal = new PhaseConfigImportModal(
+    () => this.processAssistantGeneralApi.listSkills()
+  )
   private phasePanel?: PhaseWorkspacePanel
   private tankOptions: TankOption[] = []
   private readonly tankLocator = new TankLocator(handleKey => {
@@ -2587,12 +2589,12 @@ class CadViewerApp {
       const projectId = this.activeProjectId
       const files = await this.phaseConfigImportModal.open(
         this.getPhaseConfigImportLabels(),
-        async selectedFiles => {
+        async (selectedFiles, skillName) => {
           await this.processAssistantGeneralApi.runAndWait({
             files: selectedFiles,
             projectId,
             name: selectedFiles.map(file => file.name).join(', '),
-            skillName: 'procedure-configuration'
+            skillName
           })
           if (this.activeProjectId === projectId && this.activeProject) {
             await this.loadProjectWorkspace(this.activeProject, true)
@@ -2690,11 +2692,14 @@ class CadViewerApp {
     return {
       title: translate(this.appLocale, 'importConfigTitle'),
       close: translate(this.appLocale, 'importConfigClose'),
+      skillPrompt: translate(this.appLocale, 'importSkillPrompt'),
+      skillLoading: translate(this.appLocale, 'importSkillLoading'),
+      skillEmpty: translate(this.appLocale, 'importSkillEmpty'),
+      skillFailed: translate(this.appLocale, 'importSkillFailed'),
       dropTitle: translate(this.appLocale, 'importConfigDropTitle'),
       dropHint: translate(this.appLocale, 'importConfigDropHint'),
       browse: translate(this.appLocale, 'importConfigBrowse'),
       fileCount: translate(this.appLocale, 'configFilesSelected'),
-      excelOnly: translate(this.appLocale, 'excelFilesOnly'),
       cancel: translate(this.appLocale, 'importConfigCancel'),
       confirm: translate(this.appLocale, 'importConfigConfirm'),
       uploading: translate(this.appLocale, 'importConfigUploading'),

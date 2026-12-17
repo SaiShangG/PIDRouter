@@ -1,5 +1,10 @@
 import { ProcessAssistantClient } from './processAssistantClient'
 
+export interface SkillOption {
+  skillName: string
+  displayName: string
+}
+
 export interface RunGeneralSkillRequest {
   files: File[]
   projectId: number
@@ -23,6 +28,18 @@ interface GeneralSkillTask {
 
 export class ProcessAssistantGeneralApi {
   constructor(private readonly client: ProcessAssistantClient) { }
+
+  async listSkills(): Promise<SkillOption[]> {
+    const response = await this.client.request<unknown>('GET', '/api/v1/Skill/getlist')
+    const skills: unknown = typeof response === 'string' ? JSON.parse(response) : response
+    if (!Array.isArray(skills) || !skills.every(skill =>
+      typeof skill?.skillName === 'string' && skill.skillName.trim() &&
+      typeof skill.displayName === 'string' && skill.displayName.trim()
+    )) {
+      throw new Error('Invalid skill list')
+    }
+    return skills
+  }
 
   async runAndWait(request: RunGeneralSkillRequest, signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted()

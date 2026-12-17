@@ -436,6 +436,19 @@ describe('flow path PDF completion', () => {
 })
 
 describe('ProcessAssistant endpoint services', () => {
+  it.each(['text/plain', 'application/json'])('loads skills from a %s response', async contentType => {
+    const skills = [{ skillName: 'parse-config', displayName: 'Excel import' }]
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify(skills), { headers: { 'Content-Type': contentType } })
+    )
+    const general = new ProcessAssistantGeneralApi(createClient(fetchMock))
+    await expect(general.listSkills()).resolves.toEqual(skills)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.example.test/api/v1/Skill/getlist',
+      expect.objectContaining({ method: 'GET' })
+    )
+  })
+
   it('uploads general skill files as multipart form data', async () => {
     const fetchMock = jest.fn().mockResolvedValue(
       new Response(JSON.stringify({

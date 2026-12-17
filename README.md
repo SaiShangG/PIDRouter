@@ -22,6 +22,7 @@ Drawing parsing, geometry processing, and rendering are primarily performed loca
   Turning the tool off, pressing Escape, or choosing the ordinary brush or
   eraser cancels this continuation; each Phase retains its own highlights.
 - Import and export phase configurations and report data
+  - Configuration imports accept multiple files without extension restrictions. Choose a skill by its display name from `GET /api/v1/Skill/getlist`. The viewer sends its `skillName` in the `SkillName` form field with the files to `POST /api/v1/Skill/general`.
 - Export self-contained HTML, PDF, and SVG files
 - Switch between English and Chinese interfaces
 - Use responsive layouts on desktop and mobile devices
